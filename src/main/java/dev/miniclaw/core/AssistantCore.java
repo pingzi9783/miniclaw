@@ -23,8 +23,8 @@ public class AssistantCore {
     private final LlmProviderRegistry providers;
     private final ToolRegistry tools;
     private final TaskManager taskManager;
-    private final String providerName;
-    private final String model;
+    private String providerName;
+    private String model;
     private final Path skillsDirectory;
 
     public AssistantCore(
@@ -92,6 +92,11 @@ public class AssistantCore {
 
     public TaskManager taskManager() {
         return taskManager;
+    }
+
+    public void configureModel(String providerName, String model) {
+        this.providerName = providerName;
+        this.model = model;
     }
 
     private Tool resolveTool(String toolName) {

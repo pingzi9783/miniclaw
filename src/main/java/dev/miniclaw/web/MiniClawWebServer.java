@@ -26,6 +26,7 @@ public class MiniClawWebServer {
         this.webRoot = webRoot;
         this.server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/api/state", this::handleState);
+        server.createContext("/api/config", this::handleConfig);
         server.createContext("/api/tasks", this::handleTasks);
         server.createContext("/", this::handleStatic);
     }
@@ -67,6 +68,31 @@ public class MiniClawWebServer {
         send(exchange, 200, "application/json", taskJson(task));
     }
 
+    private void handleConfig(HttpExchange exchange) throws IOException {
+        if ("GET".equals(exchange.getRequestMethod())) {
+            send(exchange, 200, "application/json", configJson());
+            return;
+        }
+        if (!"POST".equals(exchange.getRequestMethod())) {
+            send(exchange, 405, "application/json", "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+
+        String body = readBody(exchange);
+        String provider = JsonUtil.stringField(body, "provider");
+        String model = JsonUtil.stringField(body, "model");
+        String baseUrl = JsonUtil.stringField(body, "baseUrl");
+        String token = JsonUtil.stringField(body, "token");
+
+        if (!provider.isBlank() && !"anthropic".equals(provider)) {
+            send(exchange, 400, "application/json", "{\"error\":\"Only anthropic runtime config is supported\"}");
+            return;
+        }
+
+        app.configureAnthropic(baseUrl, token, model);
+        send(exchange, 200, "application/json", configJson());
+    }
+
     private void handleStatic(HttpExchange exchange) throws IOException {
         String requestPath = exchange.getRequestURI().getPath();
         String cleanPath = requestPath.equals("/") ? "/index.html" : requestPath;
@@ -99,10 +125,20 @@ public class MiniClawWebServer {
         return "{"
                 + "\"provider\":" + JsonUtil.quote(app.providerName()) + ","
                 + "\"model\":" + JsonUtil.quote(app.model()) + ","
+                + "\"config\":" + configJson() + ","
                 + "\"providers\":[" + providers + "],"
                 + "\"tools\":[" + tools + "],"
                 + "\"skills\":[" + skills + "],"
                 + "\"tasks\":" + tasksJson()
+                + "}";
+    }
+
+    private String configJson() {
+        return "{"
+                + "\"provider\":" + JsonUtil.quote(app.providerName()) + ","
+                + "\"model\":" + JsonUtil.quote(app.model()) + ","
+                + "\"anthropicBaseUrl\":" + JsonUtil.quote(app.anthropicBaseUrl()) + ","
+                + "\"anthropicTokenConfigured\":" + app.anthropicTokenConfigured()
                 + "}";
     }
 

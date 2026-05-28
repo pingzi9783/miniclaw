@@ -51,6 +51,16 @@ java -cp out dev.miniclaw.Main serve
 http://localhost:7070
 ```
 
+页面中的“模型切换”区域默认提供：
+
+```text
+Provider: anthropic
+Model: Qwen/Qwen2.5-72B-Instruct-128K
+Base URL: https://api.siliconflow.cn
+```
+
+Token 需要在页面中手动输入。点击“应用配置”后，后续 Web 任务会使用新的模型配置，不需要重启服务。Token 只保存在当前 Java 进程内，服务退出后会丢失。
+
 调用工具：
 
 ```powershell

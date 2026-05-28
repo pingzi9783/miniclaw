@@ -19,6 +19,7 @@
 
       <nav class="nav-list" aria-label="页面导航">
         <a href="#run">运行任务</a>
+        <a href="#model-config">模型配置</a>
         <a href="#providers">模型提供商</a>
         <a href="#tools">工具系统</a>
         <a href="#skills">Skill 发现</a>
@@ -56,6 +57,41 @@
         </div>
       </section>
 
+      <section id="model-config" class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Runtime Model</p>
+            <h3>模型切换</h3>
+          </div>
+          <span id="configState" class="run-state">等待配置</span>
+        </div>
+
+        <form id="configForm" class="config-form">
+          <label>
+            <span>Provider</span>
+            <select id="configProvider" aria-label="模型提供商">
+              <option value="anthropic">anthropic</option>
+            </select>
+          </label>
+          <label>
+            <span>Model</span>
+            <input id="configModel" type="text" value="Qwen/Qwen2.5-72B-Instruct-128K" autocomplete="off">
+          </label>
+          <label>
+            <span>Base URL</span>
+            <input id="configBaseUrl" type="url" value="https://api.siliconflow.cn" autocomplete="off">
+          </label>
+          <label>
+            <span>Token</span>
+            <input id="configToken" type="password" placeholder="输入你的 SiliconFlow token" autocomplete="off">
+          </label>
+          <div class="form-actions config-actions">
+            <button class="primary-button" type="submit">应用配置</button>
+            <span id="tokenHint" class="run-state">Token 仅保存在当前运行进程中</span>
+          </div>
+        </form>
+      </section>
+
       <section id="run" class="panel run-panel">
         <div class="panel-heading">
           <div>
@@ -64,9 +100,6 @@
           </div>
           <select id="quickAction" aria-label="快速选择输入">
             <option value="">普通助手回复</option>
-            <option value="/tool builtin.now">调用 builtin.now</option>
-            <option value="/tool skill.summarize MiniClaw 支持多模型提供商、插件工具、动态 skill 发现和任务管理。">调用 skill.summarize</option>
-            <option value="/tool skill.code-review public void run(){ throw new RuntimeException(); }">调用 skill.code-review</option>
           </select>
         </div>
 

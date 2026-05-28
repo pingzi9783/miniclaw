@@ -198,7 +198,18 @@ textarea {
   gap: 14px;
 }
 
+.config-form {
+  display: grid;
+  grid-template-columns: 160px minmax(220px, 1fr) minmax(220px, 1fr) minmax(220px, 1fr);
+  gap: 14px;
+}
+
 .task-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.config-form label {
   display: grid;
   gap: 7px;
 }
@@ -207,6 +218,16 @@ textarea {
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
+}
+
+.config-form label span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.config-actions {
+  grid-column: 1 / -1;
 }
 
 input,
@@ -418,7 +439,8 @@ td {
 
   .status-grid,
   .two-column,
-  .tool-grid {
+  .tool-grid,
+  .config-form {
     grid-template-columns: 1fr;
   }
 }

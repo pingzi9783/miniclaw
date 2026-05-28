@@ -19,8 +19,10 @@ public class MiniClawApp {
     private final ToolRegistry tools;
     private final TaskManager taskManager;
     private final Path skillsDirectory;
-    private final String providerName;
-    private final String model;
+    private String providerName;
+    private String model;
+    private String anthropicBaseUrl;
+    private boolean anthropicTokenConfigured;
 
     public MiniClawApp(
             AssistantCore assistant,
@@ -29,7 +31,9 @@ public class MiniClawApp {
             TaskManager taskManager,
             Path skillsDirectory,
             String providerName,
-            String model
+            String model,
+            String anthropicBaseUrl,
+            boolean anthropicTokenConfigured
     ) {
         this.assistant = assistant;
         this.providers = providers;
@@ -38,19 +42,23 @@ public class MiniClawApp {
         this.skillsDirectory = skillsDirectory;
         this.providerName = providerName;
         this.model = model;
+        this.anthropicBaseUrl = anthropicBaseUrl;
+        this.anthropicTokenConfigured = anthropicTokenConfigured;
     }
 
     public static MiniClawApp fromEnvironment() {
         String provider = envOrDefault("MINICLAW_PROVIDER", "echo");
         String model = modelFromEnvironment(provider);
+        String anthropicBaseUrl = envOrDefault("ANTHROPIC_BASE_URL", "https://api.anthropic.com");
+        String anthropicToken = envOrDefault("ANTHROPIC_AUTH_TOKEN", System.getenv("ANTHROPIC_API_KEY"));
         Path skillsDirectory = Path.of("skills");
 
         LlmProviderRegistry providers = new LlmProviderRegistry()
                 .register(new EchoLlmProvider())
                 .register(new OpenAiProvider(System.getenv("OPENAI_API_KEY")))
                 .register(new AnthropicProvider(
-                        envOrDefault("ANTHROPIC_BASE_URL", "https://api.anthropic.com"),
-                        envOrDefault("ANTHROPIC_AUTH_TOKEN", System.getenv("ANTHROPIC_API_KEY"))))
+                        anthropicBaseUrl,
+                        anthropicToken))
                 .register(new OllamaProvider(envOrDefault("OLLAMA_BASE_URL", "http://localhost:11434")));
 
         ToolRegistry tools = new ToolRegistry()
@@ -59,7 +67,16 @@ public class MiniClawApp {
         TaskManager taskManager = new TaskManager();
         AssistantCore assistant = new AssistantCore(providers, tools, taskManager, provider, model, skillsDirectory);
 
-        return new MiniClawApp(assistant, providers, tools, taskManager, skillsDirectory, provider, model);
+        return new MiniClawApp(
+                assistant,
+                providers,
+                tools,
+                taskManager,
+                skillsDirectory,
+                provider,
+                model,
+                anthropicBaseUrl,
+                anthropicToken != null && !anthropicToken.isBlank());
     }
 
     public AssistantCore assistant() {
@@ -88,6 +105,31 @@ public class MiniClawApp {
 
     public String model() {
         return model;
+    }
+
+    public String anthropicBaseUrl() {
+        return anthropicBaseUrl;
+    }
+
+    public boolean anthropicTokenConfigured() {
+        return anthropicTokenConfigured;
+    }
+
+    public void configureAnthropic(String baseUrl, String token, String model) {
+        String nextBaseUrl = baseUrl == null || baseUrl.isBlank()
+                ? "https://api.siliconflow.cn"
+                : baseUrl;
+        String nextModel = model == null || model.isBlank()
+                ? "Qwen/Qwen2.5-72B-Instruct-128K"
+                : model;
+        if (token != null && !token.isBlank()) {
+            providers.register(new AnthropicProvider(nextBaseUrl, token));
+            anthropicTokenConfigured = true;
+        }
+        this.providerName = "anthropic";
+        this.model = nextModel;
+        this.anthropicBaseUrl = nextBaseUrl;
+        assistant.configureModel(providerName, this.model);
     }
 
     private static String envOrDefault(String name, String fallback) {

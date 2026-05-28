@@ -1,4 +1,6 @@
 const state = {
+  provider: "",
+  model: "",
   providers: [],
   tools: [],
   skills: [],
@@ -22,6 +24,13 @@ const els = {
   quickAction: document.querySelector("#quickAction"),
   refreshBtn: document.querySelector("#refreshBtn"),
   runState: document.querySelector("#runState"),
+  configForm: document.querySelector("#configForm"),
+  configProvider: document.querySelector("#configProvider"),
+  configModel: document.querySelector("#configModel"),
+  configBaseUrl: document.querySelector("#configBaseUrl"),
+  configToken: document.querySelector("#configToken"),
+  configState: document.querySelector("#configState"),
+  tokenHint: document.querySelector("#tokenHint"),
 };
 
 async function loadState() {
@@ -40,9 +49,21 @@ function render() {
   els.toolCount.textContent = state.tools.length;
   els.taskCount.textContent = state.tasks.length;
   renderProviders();
+  renderConfig();
   renderSkills();
   renderTools();
+  renderQuickActions();
   renderTasks();
+}
+
+function renderConfig() {
+  els.configProvider.value = state.config?.provider || state.provider || "anthropic";
+  els.configModel.value = state.config?.model || state.model || "Qwen/Qwen2.5-72B-Instruct-128K";
+  els.configBaseUrl.value = state.config?.anthropicBaseUrl || "https://api.siliconflow.cn";
+  els.configState.textContent = `当前：${state.provider || "-"} / ${state.model || "-"}`;
+  els.tokenHint.textContent = state.config?.anthropicTokenConfigured
+    ? "Token 已配置；留空提交会继续使用当前 token"
+    : "请输入 token 后应用配置";
 }
 
 function renderProviders() {
@@ -92,6 +113,44 @@ function renderTools() {
   `).join("");
 }
 
+function renderQuickActions() {
+  const previous = els.quickAction.value;
+  const options = [
+    { label: "普通助手回复", value: "" },
+    ...state.tools.map((tool) => ({
+      label: `调用 ${tool.name}`,
+      value: exampleInputForTool(tool.name),
+    })),
+  ];
+
+  els.quickAction.innerHTML = options.map((option) => `
+    <option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>
+  `).join("");
+
+  if (options.some((option) => option.value === previous)) {
+    els.quickAction.value = previous;
+  }
+}
+
+function exampleInputForTool(toolName) {
+  if (toolName === "builtin.now") {
+    return "/tool builtin.now";
+  }
+  if (toolName === "builtin.echo") {
+    return "/tool builtin.echo 这里是要原样返回的内容";
+  }
+  if (toolName === "skill.summarize") {
+    return "/tool skill.summarize MiniClaw 支持多模型提供商、插件工具、动态 skill 发现和任务管理。";
+  }
+  if (toolName === "skill.code-review") {
+    return "/tool skill.code-review public void run(){ throw new RuntimeException(); }";
+  }
+  if (toolName === "skill.translate") {
+    return "/tool skill.translate Hello, MiniClaw is an AI assistant framework.";
+  }
+  return `/tool ${toolName} 在这里输入内容`;
+}
+
 function renderTasks() {
   if (state.tasks.length === 0) {
     els.taskRows.innerHTML = '<tr><td colspan="4" class="empty">还没有任务记录。</td></tr>';
@@ -138,6 +197,38 @@ async function runTask(event) {
   }
 }
 
+async function saveConfig(event) {
+  event.preventDefault();
+  const payload = {
+    provider: els.configProvider.value,
+    model: els.configModel.value.trim() || "Qwen/Qwen2.5-72B-Instruct-128K",
+    baseUrl: els.configBaseUrl.value.trim() || "https://api.siliconflow.cn",
+    token: els.configToken.value.trim(),
+  };
+
+  const button = els.configForm.querySelector("button");
+  button.disabled = true;
+  els.configState.textContent = "正在应用配置...";
+  try {
+    const response = await fetch("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const config = await response.json();
+    if (!response.ok) {
+      throw new Error(config.error || `配置失败：${response.status}`);
+    }
+    els.configToken.value = "";
+    els.configState.textContent = `已切换：${config.provider} / ${config.model}`;
+    await loadState();
+  } catch (error) {
+    els.configState.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function setRunning(running) {
   const button = els.taskForm.querySelector("button");
   button.disabled = running;
@@ -161,6 +252,7 @@ function escapeHtml(value) {
 }
 
 els.taskForm.addEventListener("submit", runTask);
+els.configForm.addEventListener("submit", saveConfig);
 els.toolFilter.addEventListener("input", renderTools);
 els.refreshBtn.addEventListener("click", async () => {
   els.runState.textContent = "正在刷新...";
